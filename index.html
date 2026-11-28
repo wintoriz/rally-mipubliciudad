@@ -56,7 +56,7 @@
     }
     .tile {
       background: var(--white); border-radius: 14px; padding: 10px 8px;
-      min-height: 105px; display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 112px; display: flex; flex-direction: column; justify-content: space-between;
       position: relative; box-shadow: 0 3px 8px rgba(0,0,0,0.07);
       border: 2px solid transparent; transition: transform 0.2s, border-color 0.2s;
     }
@@ -76,6 +76,10 @@
     .badge-real { background: #fef3c7; color: #b45309; }
     .badge-sample { background: #e2e8f0; color: #475569; }
     .tile-icon { font-size: 1.6rem; text-align: center; margin: 6px 0 2px; }
+    .tile-logo {
+      width: 44px; height: 44px; object-fit: contain;
+      margin: 4px auto 2px; border-radius: 8px; background: #ffffff;
+    }
     .tile-name { font-size: 0.76rem; font-weight: 700; text-align: center; line-height: 1.15; }
     .player-pin {
       position: absolute; bottom: -8px; right: 6px; font-size: 1.4rem;
@@ -240,26 +244,21 @@
   </div>
 
   <script>
-    // =========================================================================
-    // CONFIGURACIÓN: Pega aquí tu enlace CSV publicado de Google Sheets cuando
-    // quieras cargar negocios dinámicos. Si está vacío, usa los negocios base.
-    // Columnas esperadas: name,icon,isSponsor,promo,whatsapp,code
-    // =========================================================================
-    const GOOGLE_SHEET_CSV_URL = "";
+    const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSe9RHj5bi2HvmcsjGgiVRR5s15GFKPoBpB89zS2VbZipqn0Q7jFzb7o1TQNNygtanqZypWduEyt2Kz/pub?gid=898140117&single=true&output=csv";
 
     const DEFAULT_TILES = [
-      { id: 1, name: "Salida: Zócalo Cholula", icon: "🏛️", isSponsor: false, promo: "+100 Puntos de arranque", whatsapp: "", code: "" },
-      { id: 2, name: "Edukinglish Academy", icon: "🦊", isSponsor: true, promo: "1 Clase Muestra Gratis + 15% inscripción", whatsapp: "522211620366", code: "EDUK-RALLY15" },
-      { id: 3, name: "Cafetería El Portal (Muestra)", icon: "☕", isSponsor: false, promo: "Ejemplo: 2x1 en Americano", whatsapp: "", code: "" },
-      { id: 4, name: "Snack Attack Cholula", icon: "🍦", isSponsor: true, promo: "Topping gratis en tu helado suave", whatsapp: "522211620366", code: "SNACK-TOP" },
-      { id: 5, name: "Papelería Creativa (Muestra)", icon: "✂️", isSponsor: false, promo: "Ejemplo: 10% en útiles escolares", whatsapp: "", code: "" },
-      { id: 6, name: "Ads Flash Estudio", icon: "🎬", isSponsor: true, promo: "Diagnóstico gratis de tus anuncios", whatsapp: "522211620366", code: "ADS-PRO" },
-      { id: 7, name: "Dental Sonrisa (Muestra)", icon: "🦷", isSponsor: false, promo: "Ejemplo: Limpieza 20% desc.", whatsapp: "", code: "" },
-      { id: 8, name: "Winyssimo Postres", icon: "🍋", isSponsor: true, promo: "2x1 en Carlota de Limón", whatsapp: "522211620366", code: "WINY-2X1" },
-      { id: 9, name: "Estética Bella (Muestra)", icon: "💇‍♀️", isSponsor: false, promo: "Ejemplo: Corte + hidratación", whatsapp: "", code: "" },
-      { id: 10, name: "RetroEs-cool Store", icon: "📼", isSponsor: true, promo: "15% en playeras y tazas retro", whatsapp: "522211620366", code: "RETRO-90" },
-      { id: 11, name: "Taquería La Esquina (Muestra)", icon: "🌮", isSponsor: false, promo: "Ejemplo: Refresco gratis", whatsapp: "", code: "" },
-      { id: 12, name: "Gran Pirámide Meta", icon: "⛰️", isSponsor: true, promo: "¡Bono +300 pts! Anuncia tu negocio aquí", whatsapp: "522211620366", code: "SOY-PATROCINADOR" }
+      { id: 1, name: "Salida: Zócalo Cholula", icon: "🏛️", isSponsor: false, promo: "+100 Puntos de arranque", whatsapp: "", code: "", logo_url: "" },
+      { id: 2, name: "Edukinglish Academy", icon: "🦊", isSponsor: true, promo: "1 Clase Muestra Gratis + 15% inscripción", whatsapp: "522211620366", code: "EDUK-RALLY15", logo_url: "" },
+      { id: 3, name: "Cafetería El Portal (Muestra)", icon: "☕", isSponsor: false, promo: "Ejemplo: 2x1 en Americano", whatsapp: "", code: "", logo_url: "" },
+      { id: 4, name: "Snack Attack Cholula", icon: "🍦", isSponsor: true, promo: "Topping gratis en tu helado suave", whatsapp: "522211620366", code: "SNACK-TOP", logo_url: "" },
+      { id: 5, name: "Papelería Creativa (Muestra)", icon: "✂️", isSponsor: false, promo: "Ejemplo: 10% en útiles escolares", whatsapp: "", code: "", logo_url: "" },
+      { id: 6, name: "Ads Flash Estudio", icon: "🎬", isSponsor: true, promo: "Diagnóstico gratis de tus anuncios", whatsapp: "522211620366", code: "ADS-PRO", logo_url: "" },
+      { id: 7, name: "Dental Sonrisa (Muestra)", icon: "🦷", isSponsor: false, promo: "Ejemplo: Limpieza 20% desc.", whatsapp: "", code: "", logo_url: "" },
+      { id: 8, name: "Winyssimo Postres", icon: "🍋", isSponsor: true, promo: "2x1 en Carlota de Limón", whatsapp: "522211620366", code: "WINY-2X1", logo_url: "" },
+      { id: 9, name: "Estética Bella (Muestra)", icon: "💇‍♀️", isSponsor: false, promo: "Ejemplo: Corte + hidratación", whatsapp: "", code: "", logo_url: "" },
+      { id: 10, name: "RetroEs-cool Store", icon: "📼", isSponsor: true, promo: "15% en playeras y tazas retro", whatsapp: "522211620366", code: "RETRO-90", logo_url: "" },
+      { id: 11, name: "Taquería La Esquina (Muestra)", icon: "🌮", isSponsor: false, promo: "Ejemplo: Refresco gratis", whatsapp: "", code: "", logo_url: "" },
+      { id: 12, name: "Gran Pirámide Meta", icon: "⛰️", isSponsor: true, promo: "¡Bono +300 pts! Anuncia tu negocio aquí", whatsapp: "522211620366", code: "SOY-PATROCINADOR", logo_url: "" }
     ];
 
     const TRIVIAS = [
@@ -277,23 +276,43 @@
     let unlockedCoupons = [];
     let isRolling = false;
 
+    function parseCSVLine(line) {
+      const result = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
     async function initGame() {
       if (GOOGLE_SHEET_CSV_URL) {
         try {
           const res = await fetch(GOOGLE_SHEET_CSV_URL);
           const text = await res.text();
-          const rows = text.split("\n").slice(1).filter(r => r.trim());
+          const rows = text.split(/\r?\n/).slice(1).filter(r => r.trim());
           if (rows.length >= 6) {
             tiles = rows.slice(0, 12).map((row, idx) => {
-              const [name, icon, isSponsor, promo, whatsapp, code] = row.split(",").map(s => s?.trim() || "");
+              const [name, icon, isSponsor, promo, whatsapp, code, logo_url] = parseCSVLine(row);
               return {
                 id: idx + 1,
                 name: name || `Comercio #${idx + 1}`,
                 icon: icon || "🏪",
-                isSponsor: isSponsor.toLowerCase() === "si" || isSponsor.toLowerCase() === "true",
+                isSponsor: (isSponsor || "").toLowerCase() === "true" || (isSponsor || "").toLowerCase() === "si",
                 promo: promo || "+150 Puntos Ciudad",
-                whatsapp,
-                code
+                whatsapp: whatsapp || "",
+                code: code || "",
+                logo_url: logo_url || ""
               };
             });
           }
@@ -311,12 +330,16 @@
       tiles.forEach((tile, idx) => {
         const div = document.createElement("div");
         div.className = `tile ${idx === currentPos ? "active" : ""} ${visited.has(idx) ? "visited" : ""}`;
+        const visualHTML = tile.logo_url
+          ? `<img src="${tile.logo_url}" alt="${tile.name}" class="tile-logo" onerror="this.style.display='none'">`
+          : `<div class="tile-icon">${tile.icon}</div>`;
+
         div.innerHTML = `
           <span class="tile-num">#${tile.id}</span>
           <span class="badge-sponsor ${tile.isSponsor ? "badge-real" : "badge-sample"}">
             ${tile.isSponsor ? "★ Patrocinado" : "Muestra"}
           </span>
-          <div class="tile-icon">${tile.icon}</div>
+          ${visualHTML}
           <div class="tile-name">${tile.name}</div>
           ${idx === currentPos ? '<div class="player-pin">🏃‍♂️</div>' : ""}
         `;
@@ -374,7 +397,7 @@
       document.getElementById("mSub").textContent = "Supera el reto rápido para registrar tu visita y ganar:";
 
       const body = document.getElementById("challengeBody");
-      const challengeType = Math.floor(Math.random() * 3); // 0: Trivia, 1: Math, 2: Gato
+      const challengeType = Math.floor(Math.random() * 3);
 
       if (challengeType === 0) {
         const item = TRIVIAS[Math.floor(Math.random() * TRIVIAS.length)];
@@ -403,7 +426,6 @@
     }
 
     function renderTicTacToe(container, tileIdx) {
-      // Tablero casi listo para ganar en 1 o 2 movimientos para que sea dinámico
       let board = ["X", "X", "", "O", "O", "", "", "", ""];
       container.innerHTML = `
         <p style="font-weight:700; margin-top:8px; text-align:center;">⭕ Gato Express: Juegas con ❌. ¡Haz línea de 3!</p>
