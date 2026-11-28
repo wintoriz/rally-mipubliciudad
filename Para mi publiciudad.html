@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rally Mi Publiciudad | Juega y Gana en Cholula y Puebla</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-light: #1e293b;
+      --blue: #2563eb;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --green: #10b981;
+      --red: #ef4444;
+      --bg: #f1f5f9;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--navy); padding-bottom: 90px; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, #1e3a8a 100%);
+      color: var(--white);
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+      position: sticky; top: 0; z-index: 20;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.5px; }
+    header p { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+
+    /* HUD / Marcador */
+    .hud {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      max-width: 520px; margin: 14px auto; padding: 0 12px;
+    }
+    .stat-card {
+      background: var(--white); border-radius: 12px; padding: 10px 8px;
+      text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      border-bottom: 3px solid var(--blue);
+    }
+    .stat-card.amber { border-bottom-color: var(--amber); }
+    .stat-card.green { border-bottom-color: var(--green); }
+    .stat-val { font-size: 1.2rem; font-weight: 800; color: var(--navy); }
+    .stat-lbl { font-size: 0.7rem; text-transform: uppercase; color: #64748b; font-weight: 700; }
+
+    /* Tablero de Ruta */
+    .board-container {
+      max-width: 520px; margin: 0 auto; padding: 0 12px;
+    }
+    .board-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .tile {
+      background: var(--white); border-radius: 14px; padding: 10px 8px;
+      min-height: 105px; display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; box-shadow: 0 3px 8px rgba(0,0,0,0.07);
+      border: 2px solid transparent; transition: transform 0.2s, border-color 0.2s;
+    }
+    .tile.active {
+      border-color: var(--amber); background: #fffbeb;
+      transform: scale(1.03); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3);
+    }
+    .tile.visited { border-color: var(--green); background: #f0fdf4; }
+    .tile-num {
+      position: absolute; top: 6px; left: 8px; font-size: 0.65rem;
+      font-weight: 800; color: #94a3b8;
+    }
+    .badge-sponsor {
+      align-self: flex-end; font-size: 0.6rem; font-weight: 800;
+      padding: 2px 6px; border-radius: 99px; text-transform: uppercase;
+    }
+    .badge-real { background: #fef3c7; color: #b45309; }
+    .badge-sample { background: #e2e8f0; color: #475569; }
+    .tile-icon { font-size: 1.6rem; text-align: center; margin: 6px 0 2px; }
+    .tile-name { font-size: 0.76rem; font-weight: 700; text-align: center; line-height: 1.15; }
+    .player-pin {
+      position: absolute; bottom: -8px; right: 6px; font-size: 1.4rem;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+      animation: bounce 0.8s infinite alternate;
+    }
+    @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+
+    /* Controles inferiores fijos */
+    .controls-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--white); padding: 12px 16px;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.1);
+      display: flex; justify-content: center; align-items: center; gap: 14px; z-index: 30;
+    }
+    .dice-box {
+      width: 52px; height: 52px; border-radius: 12px; background: var(--navy);
+      color: var(--white); font-size: 1.6rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 0 8px rgba(255,255,255,0.2);
+    }
+    .dice-rolling { animation: spin 0.35s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .btn-roll {
+      flex: 1; max-width: 300px; background: var(--amber); color: var(--navy);
+      border: none; border-radius: 14px; padding: 15px 20px;
+      font-size: 1rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+    .btn-roll:disabled { background: #cbd5e1; color: #64748b; box-shadow: none; cursor: not-allowed; }
+
+    /* Modales */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+      padding: 12px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      background: var(--white); width: 100%; max-width: 480px;
+      border-radius: 22px; padding: 20px; max-height: 90vh; overflow-y: auto;
+      animation: slideUp 0.25s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .modal-header { text-align: center; margin-bottom: 14px; }
+    .modal-tag {
+      display: inline-block; font-size: 0.7rem; font-weight: 800;
+      padding: 3px 10px; border-radius: 99px; margin-bottom: 6px;
+    }
+    .modal-title { font-size: 1.2rem; font-weight: 800; }
+    .modal-sub { font-size: 0.85rem; color: #475569; margin-top: 4px; }
+
+    /* Opciones Trivia / Math */
+    .options-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .opt-btn {
+      background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px;
+      padding: 12px; font-size: 0.95rem; font-weight: 700; color: var(--navy);
+      cursor: pointer; text-align: left;
+    }
+    .opt-btn:hover { border-color: var(--blue); background: #eff6ff; }
+
+    /* Mini Gato (Tic Tac Toe) */
+    .ttt-grid {
+      display: grid; grid-template-columns: repeat(3, 72px); gap: 8px;
+      justify-content: center; margin: 14px auto;
+    }
+    .ttt-cell {
+      width: 72px; height: 72px; background: #f1f5f9; border: 2px solid #cbd5e1;
+      border-radius: 12px; font-size: 1.8rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* Botones de acción en modal */
+    .btn-primary {
+      width: 100%; background: var(--blue); color: var(--white); border: none;
+      border-radius: 12px; padding: 13px; font-size: 0.95rem; font-weight: 700;
+      margin-top: 12px; cursor: pointer;
+    }
+    .btn-whatsapp {
+      display: block; width: 100%; text-align: center; text-decoration: none;
+      background: #16a34a; color: var(--white); border-radius: 12px;
+      padding: 13px; font-size: 0.95rem; font-weight: 800; margin-top: 10px;
+    }
+    .coupon-box {
+      background: #fef3c7; border: 2px dashed var(--amber-dark);
+      border-radius: 12px; padding: 12px; text-align: center; margin-top: 12px;
+    }
+    .coupon-code { font-size: 1.05rem; font-weight: 900; color: #92400e; margin: 4px 0; }
+
+    /* Cuponera / Resumen Final */
+    .coupons-bar {
+      max-width: 520px; margin: 12px auto 0; padding: 0 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .btn-wallet {
+      background: var(--navy); color: var(--white); border: none;
+      border-radius: 10px; padding: 8px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🏁 Rally Mi Publiciudad</h1>
+    <p>Recorre Cholula y Puebla, supera retos y desbloquea cupones</p>
+  </header>
+
+  <div class="hud">
+    <div class="stat-card amber">
+      <div class="stat-val" id="turnsLeft">10</div>
+      <div class="stat-lbl">Turnos</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-val" id="visitedCount">0/12</div>
+      <div class="stat-lbl">Visitados</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="pointsCount">0</div>
+      <div class="stat-lbl">Puntos</div>
+    </div>
+  </div>
+
+  <div class="coupons-bar">
+    <span style="font-size:0.8rem; font-weight:700; color:#475569;">📍 Ruta Comercial Activa</span>
+    <button class="btn-wallet" onclick="openWalletModal()">🎟️ Mis Cupones (<span id="couponBadge">0</span>)</button>
+  </div>
+
+  <div class="board-container" style="margin-top:10px;">
+    <div class="board-grid" id="boardGrid"></div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="dice-box" id="diceDisplay">🎲</div>
+    <button class="btn-roll" id="rollBtn" onclick="rollDice()">Tirar Dado</button>
+  </div>
+
+  <!-- Modal de Reto del Negocio -->
+  <div class="modal-overlay" id="challengeModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span class="modal-tag" id="mBadge"></span>
+        <div class="modal-title" id="mTitle"></div>
+        <div class="modal-sub" id="mSub"></div>
+      </div>
+      <div id="challengeBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Cuponera / Fin de Partida -->
+  <div class="modal-overlay" id="walletModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="wTitle">🎟️ Tus Cupones Desbloqueados</div>
+        <div class="modal-sub" id="wSub">Preséntalos por WhatsApp para hacerlos válidos</div>
+      </div>
+      <div id="walletList"></div>
+      <button class="btn-primary" onclick="closeWalletModal()">Seguir Jugando</button>
+      <button class="btn-primary" style="background:#0f172a; margin-top:8px;" onclick="resetGame()">🔄 Reiniciar Rally</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN: Pega aquí tu enlace CSV publicado de Google Sheets cuando
+    // quieras cargar negocios dinámicos. Si está vacío, usa los negocios base.
+    // Columnas esperadas: name,icon,isSponsor,promo,whatsapp,code
+    // =========================================================================
+    const GOOGLE_SHEET_CSV_URL = "";
+
+    const DEFAULT_TILES = [
+      { id: 1, name: "Salida: Zócalo Cholula", icon: "🏛️", isSponsor: false, promo: "+100 Puntos de arranque", whatsapp: "", code: "" },
+      { id: 2, name: "Edukinglish Academy", icon: "🦊", isSponsor: true, promo: "1 Clase Muestra Gratis + 15% inscripción", whatsapp: "522211620366", code: "EDUK-RALLY15" },
+      { id: 3, name: "Cafetería El Portal (Muestra)", icon: "☕", isSponsor: false, promo: "Ejemplo: 2x1 en Americano", whatsapp: "", code: "" },
+      { id: 4, name: "Snack Attack Cholula", icon: "🍦", isSponsor: true, promo: "Topping gratis en tu helado suave", whatsapp: "522211620366", code: "SNACK-TOP" },
+      { id: 5, name: "Papelería Creativa (Muestra)", icon: "✂️", isSponsor: false, promo: "Ejemplo: 10% en útiles escolares", whatsapp: "", code: "" },
+      { id: 6, name: "Ads Flash Estudio", icon: "🎬", isSponsor: true, promo: "Diagnóstico gratis de tus anuncios", whatsapp: "522211620366", code: "ADS-PRO" },
+      { id: 7, name: "Dental Sonrisa (Muestra)", icon: "🦷", isSponsor: false, promo: "Ejemplo: Limpieza 20% desc.", whatsapp: "", code: "" },
+      { id: 8, name: "Winyssimo Postres", icon: "🍋", isSponsor: true, promo: "2x1 en Carlota de Limón", whatsapp: "522211620366", code: "WINY-2X1" },
+      { id: 9, name: "Estética Bella (Muestra)", icon: "💇‍♀️", isSponsor: false, promo: "Ejemplo: Corte + hidratación", whatsapp: "", code: "" },
+      { id: 10, name: "RetroEs-cool Store", icon: "📼", isSponsor: true, promo: "15% en playeras y tazas retro", whatsapp: "522211620366", code: "RETRO-90" },
+      { id: 11, name: "Taquería La Esquina (Muestra)", icon: "🌮", isSponsor: false, promo: "Ejemplo: Refresco gratis", whatsapp: "", code: "" },
+      { id: 12, name: "Gran Pirámide Meta", icon: "⛰️", isSponsor: true, promo: "¡Bono +300 pts! Anuncia tu negocio aquí", whatsapp: "522211620366", code: "SOY-PATROCINADOR" }
+    ];
+
+    const TRIVIAS = [
+      { q: "¿Cuál es la pirámide con la base más grande del mundo?", opts: ["Pirámide de Keops", "Gran Pirámide de Cholula", "Pirámide del Sol"], a: 1 },
+      { q: "¿Qué dulce típico es emblema de Puebla?", opts: ["Camotes y tortitas de Santa Clara", "Mazapán de almendra", "Cajeta de Celaya"], a: 0 },
+      { q: "En inglés, ¿cómo se dice 'descuento'?", opts: ["Receipt", "Discount", "Customer"], a: 1 },
+      { q: "¿Qué volcán se observa junto a San Pedro Cholula?", opts: ["Popocatépetl", "Pico de Orizaba", "Nevado de Toluca"], a: 0 }
+    ];
+
+    let tiles = [...DEFAULT_TILES];
+    let currentPos = 0;
+    let turnsLeft = 10;
+    let points = 0;
+    let visited = new Set([0]);
+    let unlockedCoupons = [];
+    let isRolling = false;
+
+    async function initGame() {
+      if (GOOGLE_SHEET_CSV_URL) {
+        try {
+          const res = await fetch(GOOGLE_SHEET_CSV_URL);
+          const text = await res.text();
+          const rows = text.split("\n").slice(1).filter(r => r.trim());
+          if (rows.length >= 6) {
+            tiles = rows.slice(0, 12).map((row, idx) => {
+              const [name, icon, isSponsor, promo, whatsapp, code] = row.split(",").map(s => s?.trim() || "");
+              return {
+                id: idx + 1,
+                name: name || `Comercio #${idx + 1}`,
+                icon: icon || "🏪",
+                isSponsor: isSponsor.toLowerCase() === "si" || isSponsor.toLowerCase() === "true",
+                promo: promo || "+150 Puntos Ciudad",
+                whatsapp,
+                code
+              };
+            });
+          }
+        } catch (e) {
+          console.warn("Usando tablero local por defecto:", e);
+        }
+      }
+      renderBoard();
+      updateHUD();
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById("boardGrid");
+      grid.innerHTML = "";
+      tiles.forEach((tile, idx) => {
+        const div = document.createElement("div");
+        div.className = `tile ${idx === currentPos ? "active" : ""} ${visited.has(idx) ? "visited" : ""}`;
+        div.innerHTML = `
+          <span class="tile-num">#${tile.id}</span>
+          <span class="badge-sponsor ${tile.isSponsor ? "badge-real" : "badge-sample"}">
+            ${tile.isSponsor ? "★ Patrocinado" : "Muestra"}
+          </span>
+          <div class="tile-icon">${tile.icon}</div>
+          <div class="tile-name">${tile.name}</div>
+          ${idx === currentPos ? '<div class="player-pin">🏃‍♂️</div>' : ""}
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function updateHUD() {
+      document.getElementById("turnsLeft").textContent = turnsLeft;
+      document.getElementById("visitedCount").textContent = `${visited.size}/${tiles.length}`;
+      document.getElementById("pointsCount").textContent = points;
+      document.getElementById("couponBadge").textContent = unlockedCoupons.length;
+    }
+
+    function rollDice() {
+      if (isRolling || turnsLeft <= 0) return;
+      isRolling = true;
+      document.getElementById("rollBtn").disabled = true;
+      const diceEl = document.getElementById("diceDisplay");
+      diceEl.classList.add("dice-rolling");
+
+      let ticks = 0;
+      const interval = setInterval(() => {
+        diceEl.textContent = Math.floor(Math.random() * 6) + 1;
+        ticks++;
+        if (ticks >= 10) {
+          clearInterval(interval);
+          diceEl.classList.remove("dice-rolling");
+          const step = Math.floor(Math.random() * 6) + 1;
+          diceEl.textContent = step;
+          movePlayer(step);
+        }
+      }, 60);
+    }
+
+    function movePlayer(steps) {
+      turnsLeft--;
+      currentPos = (currentPos + steps) % tiles.length;
+      renderBoard();
+      updateHUD();
+
+      setTimeout(() => {
+        triggerTileChallenge(tiles[currentPos], currentPos);
+      }, 350);
+    }
+
+    function triggerTileChallenge(tile, idx) {
+      const modal = document.getElementById("challengeModal");
+      const badge = document.getElementById("mBadge");
+      badge.textContent = tile.isSponsor ? "★ NEGOCIO PATROCINADOR" : "ESPACIO DE MUESTRA DISPONIBLE";
+      badge.style.background = tile.isSponsor ? "#fef3c7" : "#e2e8f0";
+      badge.style.color = tile.isSponsor ? "#b45309" : "#475569";
+
+      document.getElementById("mTitle").textContent = `${tile.icon} ${tile.name}`;
+      document.getElementById("mSub").textContent = "Supera el reto rápido para registrar tu visita y ganar:";
+
+      const body = document.getElementById("challengeBody");
+      const challengeType = Math.floor(Math.random() * 3); // 0: Trivia, 1: Math, 2: Gato
+
+      if (challengeType === 0) {
+        const item = TRIVIAS[Math.floor(Math.random() * TRIVIAS.length)];
+        body.innerHTML = `
+          <p style="font-weight:700; margin-top:10px;">🧠 Trivia Rápida: ${item.q}</p>
+          <div class="options-list">
+            ${item.opts.map((opt, i) => `<button class="opt-btn" onclick="resolveChallenge(${i === item.a}, ${idx})">${opt}</button>`).join("")}
+          </div>
+        `;
+      } else if (challengeType === 1) {
+        const a = Math.floor(Math.random() * 15) + 6;
+        const b = Math.floor(Math.random() * 12) + 4;
+        const ans = a + b;
+        const opts = [ans, ans + 3, ans - 2].sort(() => Math.random() - 0.5);
+        body.innerHTML = `
+          <p style="font-weight:700; margin-top:10px; font-size:1.1rem; text-align:center;">🔢 Cálculo Express: ¿Cuánto es ${a} + ${b}?</p>
+          <div class="options-list">
+            ${opts.map(val => `<button class="opt-btn" style="text-align:center;" onclick="resolveChallenge(${val === ans}, ${idx})">${val}</button>`).join("")}
+          </div>
+        `;
+      } else {
+        renderTicTacToe(body, idx);
+      }
+
+      modal.classList.add("open");
+    }
+
+    function renderTicTacToe(container, tileIdx) {
+      // Tablero casi listo para ganar en 1 o 2 movimientos para que sea dinámico
+      let board = ["X", "X", "", "O", "O", "", "", "", ""];
+      container.innerHTML = `
+        <p style="font-weight:700; margin-top:8px; text-align:center;">⭕ Gato Express: Juegas con ❌. ¡Haz línea de 3!</p>
+        <div class="ttt-grid" id="tttGrid"></div>
+      `;
+      const grid = document.getElementById("tttGrid");
+
+      function draw() {
+        grid.innerHTML = "";
+        board.forEach((cell, i) => {
+          const btn = document.createElement("div");
+          btn.className = "ttt-cell";
+          btn.textContent = cell;
+          btn.onclick = () => {
+            if (cell !== "") return;
+            board[i] = "X";
+            draw();
+            if (checkWin(board, "X")) {
+              setTimeout(() => resolveChallenge(true, tileIdx), 250);
+              return;
+            }
+            const empty = board.map((v, k) => v === "" ? k : null).filter(v => v !== null);
+            if (empty.length === 0) {
+              setTimeout(() => resolveChallenge(true, tileIdx), 250);
+              return;
+            }
+            const aiMove = empty[Math.floor(Math.random() * empty.length)];
+            board[aiMove] = "O";
+            draw();
+            if (checkWin(board, "O")) {
+              setTimeout(() => resolveChallenge(false, tileIdx), 250);
+            }
+          };
+          grid.appendChild(btn);
+        });
+      }
+      draw();
+    }
+
+    function checkWin(b, p) {
+      const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      return wins.some(w => w.every(i => b[i] === p));
+    }
+
+    function resolveChallenge(won, idx) {
+      const tile = tiles[idx];
+      const body = document.getElementById("challengeBody");
+
+      if (won) {
+        visited.add(idx);
+        points += tile.isSponsor ? 250 : 150;
+        let couponHTML = "";
+
+        if (tile.isSponsor && tile.code) {
+          if (!unlockedCoupons.some(c => c.code === tile.code)) {
+            unlockedCoupons.push(tile);
+          }
+          const waMsg = encodeURIComponent(`Hola, gané el cupón ${tile.code} (${tile.promo}) jugando Rally Mi Publiciudad!`);
+          couponHTML = `
+            <div class="coupon-box">
+              <div style="font-size:0.75rem; font-weight:700;">🎁 BENEFICIO DESBLOQUEADO</div>
+              <div class="coupon-code">${tile.promo}</div>
+              <div style="font-size:0.75rem;">Código: <strong>${tile.code}</strong></div>
+            </div>
+            <a class="btn-whatsapp" href="https://wa.me/${tile.whatsapp}?text=${waMsg}" target="_blank">📲 Canjear por WhatsApp</a>
+          `;
+        } else {
+          couponHTML = `
+            <div class="coupon-box" style="background:#f1f5f9; border-color:#94a3b8;">
+              <div style="font-size:0.75rem; font-weight:700; color:#475569;">📍 ESPACIO DISPONIBLE PARA PATROCINIO</div>
+              <div style="font-size:0.85rem; margin-top:4px;">${tile.promo}</div>
+              <a href="https://wa.me/522211620366?text=Hola,%20quiero%20patrocinar%20una%20casilla%20en%20Rally%20Mi%20Publiciudad" target="_blank" style="display:inline-block; margin-top:6px; font-size:0.8rem; font-weight:800; color:#2563eb;">Anuncia tu negocio aquí →</a>
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div style="text-align:center; padding:8px 0;">
+            <div style="font-size:2.4rem;">🎉</div>
+            <h3 style="color:#16a34a; margin-top:4px;">¡Reto Superado! (+${tile.isSponsor ? 250 : 150} pts)</h3>
+            ${couponHTML}
+            <button class="btn-primary" onclick="closeChallengeModal()">Continuar Recorrido</button>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div style="text-align:center; padding:10px 0;">
+            <div style="font-size:2.4rem;">😅</div>
+            <h3 style="color:#dc2626; margin-top:4px;">¡Casi lo logras!</h3>
+            <p style="font-size:0.85rem; color:#475569; margin-top:6px;">No sumaste esta visita, pero sigue tirando el dado para conquistar otros comercios.</p>
+            <button class="btn-primary" onclick="closeChallengeModal()">Continuar</button>
+          </div>
+        `;
+      }
+
+      renderBoard();
+      updateHUD();
+    }
+
+    function closeChallengeModal() {
+      document.getElementById("challengeModal").classList.remove("open");
+      isRolling = false;
+      if (turnsLeft <= 0 || visited.size === tiles.length) {
+        openWalletModal(true);
+      } else {
+        document.getElementById("rollBtn").disabled = false;
+      }
+    }
+
+    function openWalletModal(isEnd = false) {
+      const modal = document.getElementById("walletModal");
+      document.getElementById("wTitle").textContent = isEnd ? "🏁 ¡Rally Completado!" : "🎟️ Tus Cupones Desbloqueados";
+      document.getElementById("wSub").textContent = isEnd
+        ? `Visitaste ${visited.size} de ${tiles.length} comercios y sumaste ${points} puntos.`
+        : "Preséntalos por WhatsApp para hacerlos válidos:";
+
+      const list = document.getElementById("walletList");
+      if (unlockedCoupons.length === 0) {
+        list.innerHTML = `<p style="text-align:center; font-size:0.85rem; color:#64748b; padding:16px 0;">Aún no tienes cupones patrocinados. ¡Cae en las casillas con ★ para ganar!</p>`;
+      } else {
+        list.innerHTML = unlockedCoupons.map(c => {
+          const waMsg = encodeURIComponent(`Hola, gané el cupón ${c.code} (${c.promo}) jugando Rally Mi Publiciudad!`);
+          return `
+            <div class="coupon-box" style="text-align:left; margin-bottom:8px;">
+              <strong>${c.icon} ${c.name}</strong>
+              <div style="font-size:0.85rem; color:#92400e;">${c.promo}</div>
+              <a href="https://wa.me/${c.whatsapp}?text=${waMsg}" target="_blank" style="font-size:0.8rem; font-weight:800; color:#16a34a; text-decoration:none;">📲 Canjear código ${c.code} →</a>
+            </div>
+          `;
+        }).join("");
+      }
+      modal.classList.add("open");
+    }
+
+    function closeWalletModal() {
+      document.getElementById("walletModal").classList.remove("open");
+    }
+
+    function resetGame() {
+      currentPos = 0;
+      turnsLeft = 10;
+      points = 0;
+      visited = new Set([0]);
+      unlockedCoupons = [];
+      isRolling = false;
+      document.getElementById("rollBtn").disabled = false;
+      closeWalletModal();
+      renderBoard();
+      updateHUD();
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
