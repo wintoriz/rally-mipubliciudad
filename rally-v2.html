@@ -56,7 +56,6 @@
     .subtitle { margin: 0; font-size: 13px; color: #cbd5e1; }
     .body { padding: 20px; }
 
-    /* Progreso de 4 estaciones */
     .steps {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -73,7 +72,6 @@
     .step-pill.won { background: var(--success); }
     .step-pill.lost { background: var(--danger); }
 
-    /* Barra de tiempo */
     .timer-wrap {
       display: flex;
       align-items: center;
@@ -97,7 +95,7 @@
     .timer-text {
       font-weight: 800;
       font-size: 14px;
-      min-width: 42px;
+      min-width: 46px;
       text-align: right;
     }
 
@@ -216,18 +214,18 @@
   </div>
 
   <script>
-    // 1. PEGA AQUÍ LOS ENLACES CSV PUBLICADOS DE TU GOOGLE SHEETS
-    const PREGUNTAS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSe9RHj5bi2HvmcsjGgiVRR5s15GFKPoBpB89zS2VbZipqn0Q7jFzb7o1TQNNygtanqZypWduEyt2Kz/pub?gid=1734191593&single=true&output=csv";
-    const PREMIOS_RALLY_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSe9RHj5bi2HvmcsjGgiVRR5s15GFKPoBpB89zS2VbZipqn0Q7jFzb7o1TQNNygtanqZypWduEyt2Kz/pub?gid=898140117&single=true&output=csv";
+    // SUSTITUYE ESTAS DOS URLS POR TUS ENLACES CSV PUBLICADOS DE GOOGLE SHEETS
+    const PREGUNTAS_CSV_URL = "PEGA_AQUI_CSV_DE_PREGUNTAS_RALLY";
+    const PREMIOS_RALLY_CSV_URL = "PEGA_AQUI_CSV_DE_RALLY";
 
+    const DEFAULT_SECONDS = 10;
     const TOTAL_ROUNDS = 4;
     const MIN_WINS_FOR_PRIZE = 3;
 
-    // Respaldo local por si falla la red
     const FALLBACK_QUESTIONS = [
       {
         category: "Cultura Cholula y Puebla",
-        seconds: 6,
+        seconds: DEFAULT_SECONDS,
         question: "¿Cuál es la base de la Gran Pirámide más grande del mundo en volumen?",
         options: [
           { text: "Cholula", isCorrect: true },
@@ -238,7 +236,7 @@
       },
       {
         category: "Adivina la Marca",
-        seconds: 6,
+        seconds: DEFAULT_SECONDS,
         question: "Pista: 🍦 + 🍫 + 🇺🇸 · Helados suaves y snacks importados cerca del Zócalo de Cholula.",
         options: [
           { text: "Snack Attack", isCorrect: true },
@@ -249,7 +247,7 @@
       },
       {
         category: "Inglés Cotidiano",
-        seconds: 6,
+        seconds: DEFAULT_SECONDS,
         question: "En una cafetería lees 'Buy One, Get One Free (BOGO)', ¿qué significa?",
         options: [
           { text: "2x1", isCorrect: true },
@@ -260,7 +258,7 @@
       },
       {
         category: "Verdadero o Mito",
-        seconds: 5,
+        seconds: DEFAULT_SECONDS,
         question: "Los pulpos tienen tres corazones latiendo al mismo tiempo.",
         options: [
           { text: "Verdadero", isCorrect: true },
@@ -285,7 +283,6 @@
       }
     ];
 
-    // Barajado aleatorio Fisher-Yates (para preguntas, opciones y premios)
     function shuffleArray(arr) {
       const copy = [...arr];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -309,7 +306,6 @@
         const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
         const parsed = [];
 
-        // Columnas: 0:activo | 1:categoria | 2:segundos | 3:pregunta | 4:opcion_a | 5:opcion_b | 6:opcion_c | 7:respuesta_correcta | 8:dato_curioso
         for (let i = 1; i < lines.length; i++) {
           const cols = splitCsvLine(lines[i]);
           if ((cols[0] || "").toUpperCase() !== "SI") continue;
@@ -330,7 +326,7 @@
 
           parsed.push({
             category: cols[1] || "Reto Local",
-            seconds: Math.max(4, Math.min(12, parseInt(cols[2] || "6", 10) || 6)),
+            seconds: DEFAULT_SECONDS,
             question,
             options: rawOptions,
             funFact: cols[8] || ""
@@ -350,7 +346,6 @@
         const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
         const prizes = [];
 
-        // Columnas de Rally: 0:name | 1:icon | 2:isSponsor | 3:promo | 4:whatsapp | 5:code
         for (let i = 1; i < lines.length; i++) {
           const cols = splitCsvLine(lines[i]);
           const isSponsor = (cols[2] || "").toUpperCase() === "TRUE";
@@ -372,7 +367,7 @@
     let allPrizes = [];
     let roundQuestions = [];
     let currentRound = 0;
-    let roundResults = []; // 'won' | 'lost'
+    let roundResults = [];
     let timerInterval = null;
     let answered = false;
 
@@ -404,7 +399,6 @@
       clearInterval(timerInterval);
 
       const q = roundQuestions[currentRound];
-      // Baraja el orden de las opciones en cada aparición
       const shuffledOptions = shuffleArray(q.options);
       const totalMs = q.seconds * 1000;
       const startTime = Date.now();
@@ -517,7 +511,6 @@
         return;
       }
 
-      // Elige aleatoriamente entre los patrocinadores reales activos
       const prize = shuffleArray(allPrizes)[0];
       const randomFolio = Math.floor(100 + Math.random() * 900);
       const uniqueCode = `${prize.code}-${randomFolio}`;
