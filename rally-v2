@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rally Mi Publiciudad · Juega y Gana Premios Locales</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-soft: #1e293b;
+      --primary: #2563eb;
+      --reward: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --bg: #f8fafc;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--navy);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    .header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-soft));
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--reward);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    h1 { margin: 8px 0 4px; font-size: 22px; font-weight: 800; }
+    .subtitle { margin: 0; font-size: 13px; color: #cbd5e1; }
+    .body { padding: 20px; }
+
+    /* Progreso de 4 estaciones */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .step-pill {
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      transition: background 0.3s;
+    }
+    .step-pill.active { background: var(--primary); }
+    .step-pill.won { background: var(--success); }
+    .step-pill.lost { background: var(--danger); }
+
+    /* Barra de tiempo */
+    .timer-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .timer-bar {
+      flex: 1;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--reward);
+      transition: width 0.1s linear, background 0.2s;
+    }
+    .timer-text {
+      font-weight: 800;
+      font-size: 14px;
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .category-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: #eff6ff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .question-text {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin: 0 0 16px;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 2px solid #e2e8f0;
+      background: white;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s, background 0.2s;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: #f8fafc; }
+    .opt-btn:active:not(:disabled) { transform: scale(0.99); }
+    .opt-btn.correct { border-color: var(--success); background: #ecfdf5; color: #065f46; }
+    .opt-btn.wrong { border-color: var(--danger); background: #fef2f2; color: #991b1b; }
+    .opt-btn:disabled { cursor: default; }
+
+    .feedback-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #f1f5f9;
+      font-size: 13px;
+      line-height: 1.45;
+      display: none;
+    }
+    .primary-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 16px;
+      background: var(--primary);
+      color: white;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .reward-card {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 2px dashed var(--reward);
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      margin-top: 10px;
+    }
+    .coupon-code {
+      display: inline-block;
+      margin: 10px 0;
+      padding: 8px 16px;
+      background: var(--navy);
+      color: var(--reward);
+      font-family: monospace;
+      font-size: 18px;
+      font-weight: 900;
+      border-radius: 12px;
+      letter-spacing: 0.08em;
+    }
+    .wa-btn {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #16a34a;
+      color: white;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 15px;
+      text-align: center;
+    }
+    .disclaimer {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <span class="badge">Mi Publiciudad · Reto Express</span>
+      <h1>Rally Cholula y Puebla</h1>
+      <p class="subtitle">Supera 3 de 4 retos relámpago y gana un premio real</p>
+    </div>
+
+    <div class="body" id="app">
+      <p style="text-align:center;color:#64748b;font-size:14px;">Cargando retos de la comunidad...</p>
+    </div>
+  </div>
+
+  <script>
+    // 1. PEGA AQUÍ LOS ENLACES CSV PUBLICADOS DE TU GOOGLE SHEETS
+    const PREGUNTAS_CSV_URL = "PEGA_AQUI_CSV_DE_PREGUNTAS_RALLY";
+    const PREMIOS_RALLY_CSV_URL = "PEGA_AQUI_CSV_DE_RALLY";
+
+    const TOTAL_ROUNDS = 4;
+    const MIN_WINS_FOR_PRIZE = 3;
+
+    // Respaldo local por si falla la red
+    const FALLBACK_QUESTIONS = [
+      {
+        category: "Cultura Cholula y Puebla",
+        seconds: 6,
+        question: "¿Cuál es la base de la Gran Pirámide más grande del mundo en volumen?",
+        options: [
+          { text: "Cholula", isCorrect: true },
+          { text: "Teotihuacán", isCorrect: false },
+          { text: "Chichén Itzá", isCorrect: false }
+        ],
+        funFact: "La Gran Pirámide de Cholula (Tlachihualtépetl) mide 400 metros por lado."
+      },
+      {
+        category: "Adivina la Marca",
+        seconds: 6,
+        question: "Pista: 🍦 + 🍫 + 🇺🇸 · Helados suaves y snacks importados cerca del Zócalo de Cholula.",
+        options: [
+          { text: "Snack Attack", isCorrect: true },
+          { text: "Isabel Town Café", isCorrect: false },
+          { text: "Winyssimo", isCorrect: false }
+        ],
+        funFact: "Encuéntralos en San Pedro Cholula y canjea toppings gratis en la app."
+      },
+      {
+        category: "Inglés Cotidiano",
+        seconds: 6,
+        question: "En una cafetería lees 'Buy One, Get One Free (BOGO)', ¿qué significa?",
+        options: [
+          { text: "2x1", isCorrect: true },
+          { text: "Sin azúcar", isCorrect: false },
+          { text: "Solo efectivo", isCorrect: false }
+        ],
+        funFact: "BOGO es la abreviatura más usada en tiendas y cafés para promociones 2x1."
+      },
+      {
+        category: "Verdadero o Mito",
+        seconds: 5,
+        question: "Los pulpos tienen tres corazones latiendo al mismo tiempo.",
+        options: [
+          { text: "Verdadero", isCorrect: true },
+          { text: "Falso", isCorrect: false }
+        ],
+        funFact: "Dos bombean sangre a las branquias y el tercero al resto del cuerpo."
+      }
+    ];
+
+    const FALLBACK_PRIZES = [
+      {
+        name: "Snack Attack Cholula",
+        promo: "Topping gratis en tu helado suave (consumo mínimo $40)",
+        whatsapp: "522223881886",
+        code: "SNACK-WIN"
+      },
+      {
+        name: "Isabel Town Café",
+        promo: "2x1 en café americano de 9:00 a 11:00 AM",
+        whatsapp: "522223881886",
+        code: "TOWN-2X1"
+      }
+    ];
+
+    // Barajado aleatorio Fisher-Yates (para preguntas, opciones y premios)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function splitCsvLine(line) {
+      return line
+        .split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/)
+        .map((c) => c.replace(/^"|"$/g, "").trim());
+    }
+
+    async function loadQuestions() {
+      if (!PREGUNTAS_CSV_URL.startsWith("http")) return FALLBACK_QUESTIONS;
+      try {
+        const res = await fetch(PREGUNTAS_CSV_URL);
+        const text = await res.text();
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const parsed = [];
+
+        // Columnas: 0:activo | 1:categoria | 2:segundos | 3:pregunta | 4:opcion_a | 5:opcion_b | 6:opcion_c | 7:respuesta_correcta | 8:dato_curioso
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCsvLine(lines[i]);
+          if ((cols[0] || "").toUpperCase() !== "SI") continue;
+          const question = cols[3];
+          const optA = cols[4];
+          const optB = cols[5];
+          const optC = cols[6];
+          const correctLetter = (cols[7] || "A").toUpperCase();
+          if (!question || !optA || !optB) continue;
+
+          const rawOptions = [
+            { text: optA, isCorrect: correctLetter === "A" },
+            { text: optB, isCorrect: correctLetter === "B" }
+          ];
+          if (optC && optC !== "—" && optC !== "-") {
+            rawOptions.push({ text: optC, isCorrect: correctLetter === "C" });
+          }
+
+          parsed.push({
+            category: cols[1] || "Reto Local",
+            seconds: Math.max(4, Math.min(12, parseInt(cols[2] || "6", 10) || 6)),
+            question,
+            options: rawOptions,
+            funFact: cols[8] || ""
+          });
+        }
+        return parsed.length >= TOTAL_ROUNDS ? parsed : FALLBACK_QUESTIONS;
+      } catch {
+        return FALLBACK_QUESTIONS;
+      }
+    }
+
+    async function loadPrizes() {
+      if (!PREMIOS_RALLY_CSV_URL.startsWith("http")) return FALLBACK_PRIZES;
+      try {
+        const res = await fetch(PREMIOS_RALLY_CSV_URL);
+        const text = await res.text();
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const prizes = [];
+
+        // Columnas de Rally: 0:name | 1:icon | 2:isSponsor | 3:promo | 4:whatsapp | 5:code
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitCsvLine(lines[i]);
+          const isSponsor = (cols[2] || "").toUpperCase() === "TRUE";
+          if (!isSponsor || !cols[0] || !cols[3]) continue;
+          prizes.push({
+            name: cols[0],
+            promo: cols[3],
+            whatsapp: (cols[4] || "522223881886").replace(/\D/g, ""),
+            code: cols[5] || "RALLY-VIP"
+          });
+        }
+        return prizes.length > 0 ? prizes : FALLBACK_PRIZES;
+      } catch {
+        return FALLBACK_PRIZES;
+      }
+    }
+
+    let allQuestions = [];
+    let allPrizes = [];
+    let roundQuestions = [];
+    let currentRound = 0;
+    let roundResults = []; // 'won' | 'lost'
+    let timerInterval = null;
+    let answered = false;
+
+    const appEl = document.getElementById("app");
+
+    function startNewGame() {
+      clearInterval(timerInterval);
+      roundQuestions = shuffleArray(allQuestions).slice(0, TOTAL_ROUNDS);
+      currentRound = 0;
+      roundResults = [];
+      renderRound();
+    }
+
+    function renderStepsHtml() {
+      let html = '<div class="steps">';
+      for (let i = 0; i < TOTAL_ROUNDS; i++) {
+        let cls = "step-pill";
+        if (roundResults[i] === "won") cls += " won";
+        else if (roundResults[i] === "lost") cls += " lost";
+        else if (i === currentRound) cls += " active";
+        html += `<div class="${cls}"></div>`;
+      }
+      html += "</div>";
+      return html;
+    }
+
+    function renderRound() {
+      answered = false;
+      clearInterval(timerInterval);
+
+      const q = roundQuestions[currentRound];
+      // Baraja el orden de las opciones en cada aparición
+      const shuffledOptions = shuffleArray(q.options);
+      const totalMs = q.seconds * 1000;
+      const startTime = Date.now();
+
+      appEl.innerHTML = `
+        ${renderStepsHtml()}
+        <div class="timer-wrap">
+          <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+          <div class="timer-text" id="timer-text">${q.seconds.toFixed(1)}s</div>
+        </div>
+        <span class="category-tag">Estación ${currentRound + 1}/${TOTAL_ROUNDS} · ${q.category}</span>
+        <p class="question-text">${q.question}</p>
+        <div class="options" id="options-box">
+          ${shuffledOptions
+            .map(
+              (opt, idx) =>
+                `<button type="button" class="opt-btn" data-idx="${idx}">${opt.text}</button>`
+            )
+            .join("")}
+        </div>
+        <div class="feedback-box" id="feedback-box"></div>
+        <button type="button" class="primary-btn" id="next-btn" style="display:none;">
+          ${currentRound + 1 < TOTAL_ROUNDS ? "Siguiente estación →" : "Ver mi resultado →"}
+        </button>
+      `;
+
+      const buttons = Array.from(document.querySelectorAll(".opt-btn"));
+      buttons.forEach((btn, idx) => {
+        btn.addEventListener("click", () => handleAnswer(idx, shuffledOptions, q));
+      });
+
+      document.getElementById("next-btn").addEventListener("click", () => {
+        currentRound += 1;
+        if (currentRound < TOTAL_ROUNDS) {
+          renderRound();
+        } else {
+          renderSummary();
+        }
+      });
+
+      timerInterval = setInterval(() => {
+        if (answered) return;
+        const elapsed = Date.now() - startTime;
+        const remaining = Math.max(0, totalMs - elapsed);
+        const pct = (remaining / totalMs) * 100;
+
+        const fill = document.getElementById("timer-fill");
+        const txt = document.getElementById("timer-text");
+        if (fill) {
+          fill.style.width = `${pct}%`;
+          if (pct < 35) fill.style.background = "var(--danger)";
+        }
+        if (txt) {
+          txt.textContent = `${(remaining / 1000).toFixed(1)}s`;
+        }
+
+        if (remaining <= 0) {
+          handleAnswer(-1, shuffledOptions, q);
+        }
+      }, 80);
+    }
+
+    function handleAnswer(selectedIdx, shuffledOptions, q) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerInterval);
+
+      const isWin = selectedIdx >= 0 && shuffledOptions[selectedIdx]?.isCorrect;
+      roundResults[currentRound] = isWin ? "won" : "lost";
+
+      const buttons = Array.from(document.querySelectorAll(".opt-btn"));
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (shuffledOptions[idx].isCorrect) {
+          btn.classList.add("correct");
+        } else if (idx === selectedIdx) {
+          btn.classList.add("wrong");
+        }
+      });
+
+      const fb = document.getElementById("feedback-box");
+      fb.style.display = "block";
+      const prefix =
+        selectedIdx === -1
+          ? "⏰ <strong>¡Se acabó el tiempo!</strong> "
+          : isWin
+            ? "✅ <strong>¡Correcto!</strong> "
+            : "❌ <strong>¡Casi!</strong> ";
+      fb.innerHTML = `${prefix}${q.funFact || ""}`;
+
+      document.getElementById("next-btn").style.display = "block";
+    }
+
+    function renderSummary() {
+      const wins = roundResults.filter((r) => r === "won").length;
+      const wonPrize = wins >= MIN_WINS_FOR_PRIZE;
+
+      if (!wonPrize) {
+        appEl.innerHTML = `
+          ${renderStepsHtml()}
+          <div style="text-align:center;padding:10px 0;">
+            <h2 style="margin:0 0 8px;font-size:22px;">Lograste ${wins} de ${TOTAL_ROUNDS} aciertos</h2>
+            <p style="font-size:14px;color:#475569;line-height:1.5;">
+              Necesitas al menos <strong>${MIN_WINS_FOR_PRIZE} aciertos</strong> antes de que se acabe el reloj para desbloquear un premio local.
+            </p>
+            <button type="button" class="primary-btn" id="retry-btn">Intentar de nuevo ↻</button>
+          </div>
+        `;
+        document.getElementById("retry-btn").addEventListener("click", startNewGame);
+        return;
+      }
+
+      // Elige aleatoriamente entre los patrocinadores reales activos
+      const prize = shuffleArray(allPrizes)[0];
+      const randomFolio = Math.floor(100 + Math.random() * 900);
+      const uniqueCode = `${prize.code}-${randomFolio}`;
+      const waText = encodeURIComponent(
+        `¡Hola ${prize.name}! Gané en el Rally de Mi Publiciudad mi premio: "${prize.promo}" con código ${uniqueCode}. ¿Cómo lo hago válido?`
+      );
+
+      appEl.innerHTML = `
+        ${renderStepsHtml()}
+        <div style="text-align:center;">
+          <span class="badge" style="background:#dcfce7;color:#166534;">¡Reto Superado (${wins}/${TOTAL_ROUNDS})!</span>
+          <h2 style="margin:10px 0 4px;font-size:22px;">¡Desbloqueaste un premio!</h2>
+        </div>
+
+        <div class="reward-card">
+          <div style="font-size:13px;font-weight:700;color:#92400e;">Patrocinador Aliado</div>
+          <div style="font-size:20px;font-weight:900;margin:4px 0;">${prize.name}</div>
+          <div style="font-size:14px;color:#1e293b;line-height:1.4;">${prize.promo}</div>
+          <div class="coupon-code">${uniqueCode}</div>
+          <a class="wa-btn" href="https://wa.me/${prize.whatsapp}?text=${waText}" target="_blank" rel="noreferrer">
+            Canjear por WhatsApp ahora
+          </a>
+          <p class="disclaimer">*Sujeto a disponibilidad y condiciones del comercio participante.</p>
+        </div>
+
+        <button type="button" class="primary-btn" style="background:var(--navy);" id="play-again-btn">
+          Jugar otra partida
+        </button>
+      `;
+
+      document.getElementById("play-again-btn").addEventListener("click", startNewGame);
+    }
+
+    (async function init() {
+      const [questions, prizes] = await Promise.all([loadQuestions(), loadPrizes()]);
+      allQuestions = questions;
+      allPrizes = prizes;
+      startNewGame();
+    })();
+  </script>
+</body>
+</html>
